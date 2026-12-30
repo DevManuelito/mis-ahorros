@@ -22,7 +22,6 @@ final class Calculo {
         @Override public String toString() { return id + ":" + texto; }
     }
     private static final String[] MES = {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"};
-    private static final double[] FABRICA = {50, 120, 120, 120, 120, 50, 50}; // domingo a sábado, igual que en calculos.js
     private Calculo() {}
 
     static String pesos(double v) {
@@ -37,11 +36,35 @@ final class Calculo {
     static LocalDateTime siguiente(LocalDateTime ahora, int hora) { LocalDateTime t = ahora.toLocalDate().atTime(hora, 0); return t.isAfter(ahora) ? t : t.plusDays(1); }
 
     static double toca(JSONObject d, LocalDate dia) {
-        JSONObject c = d.optJSONObject("cfg"); int i = dia.getDayOfWeek().getValue() % 7;
+        JSONObject c = d.optJSONObject("cfg"), r = c == null ? null : c.optJSONObject("ritmo"); int i = dia.getDayOfWeek().getValue() % 7;
+        if (r != null && r.optDouble("amt", 0) > 0) return cae(r, dia) ? r.optDouble("amt", 0) : 0;
         JSONArray p = c == null ? null : c.optJSONArray("plan");
         if (p != null && p.length() == 7) return Math.max(0, p.optDouble(i, 0));
         double w = c == null ? 480 : c.optDouble("weekly", 480);
-        return w == 480 ? FABRICA[i] : Math.max(0, Math.round(w / 7 * 100) / 100.0);
+        return w == 480 ? 0 : Math.max(0, Math.round(w / 7 * 100) / 100.0); // 480 era el valor de fábrica: sin plan propio no hay aviso
+    }
+    static double tocaEntre(JSONObject d, LocalDate a, int dias) { double s = 0; for (int k = 0; k < dias; k++) s += toca(d, a.plusDays(k)); return s; }
+    /** Mismas reglas que cae() en calculos.js: sem y cat cuentan 7 y 14 días desde la primera; quin es el 15 y el último día; mes se ajusta a los meses cortos. */
+    static boolean cae(JSONObject r, LocalDate x) {
+        LocalDate desde = fecha(r.optString("desde")); int n = x.getDayOfMonth(), u = x.lengthOfMonth(); String t = r.optString("t");
+        if (desde != null && x.isBefore(desde)) return false;
+        if (t.equals("quin")) return n == 15 || n == u;
+        if (t.equals("mes")) return n == Math.min(r.optInt("dia") > 0 ? r.optInt("dia") : desde != null ? desde.getDayOfMonth() : 1, u);
+        return desde != null && (x.toEpochDay() - desde.toEpochDay()) % (t.equals("cat") ? 14 : 7) == 0;
+    }
+    /** Cuánto toca de la compra automática ese día; 0 si no toca, si ya se anotó o si la persona dijo que no se hizo. */
+    static double cargo(JSONObject d, LocalDate x) {
+        JSONObject c = d.optJSONObject("cfg"), k = c == null ? null : c.optJSONObject("cargo"), L = d.optJSONObject("cetes");
+        if (k == null || fecha(k.optString("desde")) == null || !cae(k, x)) return 0;
+        JSONArray no = k.optJSONArray("no"); if (no != null) for (int i = 0; i < no.length(); i++) if (x.toString().equals(no.optString(i))) return 0;
+        if (L != null) for (Iterator<String> i = L.keys(); i.hasNext();) { JSONObject o = L.optJSONObject(i.next()); if (o != null && x.toString().equals(o.optString("cg"))) return 0; }
+        return Math.max(0, k.optDouble("amt", 0));
+    }
+    /** Lo que calculó la app para cada compra abierta: m lo que se metió, g la ganancia y r lo que se recibe. */
+    private static JSONObject venta(JSONObject nota, String id) {
+        JSONArray V = nota == null ? null : nota.optJSONArray("ven");
+        if (V != null) for (int k = 0; k < V.length(); k++) { JSONObject v = V.optJSONObject(k); if (v != null && id.equals(v.optString("id"))) return v; }
+        return null;
     }
     /** Lo ahorrado entre dos fechas, sin contar saldos iniciales ni traspasos. Si dias no es null, junta los días con ahorro. */
     static double ahorrado(JSONObject d, LocalDate desde, LocalDate hasta, Set<LocalDate> dias) {
@@ -81,13 +104,12 @@ final class Calculo {
             if (cada > 0 && x.toEpochDay() % cada == 0) consejo = true;
         }
         if (lunes && hayMetas && quiere(a, "semanal")) {
-            LocalDate fin = dia.minusDays(dia.getDayOfWeek().getValue()), ini = fin.minusDays(6); Set<LocalDate> dias = new HashSet<>(); double s = ahorrado(d, ini, fin, dias), plan = 0;
-            for (int k = 0; k < 7; k++) plan += toca(d, ini.plusDays(k));
-            r.add(new Mensaje(3, "Resumen de tu semana", s <= 0 ? "Semana nueva, cuenta nueva. Empieza hoy con lo que puedas." : "Apartaste " + pesos(s) + " en " + dias.size() + (dias.size() == 1 ? " día" : " días") + (s >= plan - 0.004 ? ". ¡Completaste tu plan!" : ". Tu plan era de " + pesos(plan) + ". Esta semana sigues."), "Tu resumen de la semana está listo."));
+            LocalDate fin = dia.minusDays(dia.getDayOfWeek().getValue()), ini = fin.minusDays(6); Set<LocalDate> dias = new HashSet<>(); double s = ahorrado(d, ini, fin, dias), plan = tocaEntre(d, ini, 7);
+            if (s > 0 || plan > 0) r.add(new Mensaje(3, "Resumen de tu semana", s <= 0 ? "Semana nueva, cuenta nueva. Empieza hoy con lo que puedas." : "Apartaste " + pesos(s) + " en " + dias.size() + (dias.size() == 1 ? " día" : " días") + (plan <= 0 ? "." : s >= plan - 0.004 ? ". ¡Completaste tu plan!" : ". Tu plan era de " + pesos(plan) + ". Esta semana sigues."), "Tu resumen de la semana está listo."));
         }
         if (primero && hayMetas && quiere(a, "mensual")) {
-            YearMonth m = YearMonth.from(dia).minusMonths(1); double in = flujo(d, "in", m), out = flujo(d, "out", m);
-            r.add(new Mensaje(4, "Resumen de " + MES[m.getMonthValue() - 1], "Apartaste " + pesos(ahorrado(d, m.atDay(1), m.atEndOfMonth(), null)) + "." + (in + out > 0 ? " Ganaste " + pesos(in) + " y gastaste " + pesos(out) + "." : "") + " Buen momento para guardar un respaldo.", "Tu resumen del mes está listo. Guarda un respaldo."));
+            YearMonth m = YearMonth.from(dia).minusMonths(1); double in = flujo(d, "in", m), out = flujo(d, "out", m), ce = nota == null || nota.optJSONObject("cet") == null ? 0 : nota.optJSONObject("cet").optDouble(m.toString(), 0);
+            r.add(new Mensaje(4, "Resumen de " + MES[m.getMonthValue() - 1], "Apartaste " + pesos(ahorrado(d, m.atDay(1), m.atEndOfMonth(), null)) + "." + (ce > 0 ? " Metiste " + pesos(ce) + " a CETES." : "") + (in + out > 0 ? " Ganaste " + pesos(in) + " y gastaste " + pesos(out) + "." : "") + " Buen momento para guardar un respaldo.", "Tu resumen del mes está listo. Guarda un respaldo."));
         }
         JSONArray M = nota == null ? null : nota.optJSONArray("metas");
         if (M != null && quiere(a, "metas")) for (int k = 0; k < M.length(); k++) {
@@ -95,14 +117,21 @@ final class Calculo {
             if (p >= 100) { if (metas.add(i + ":100")) { metas.add(i + ":90"); r.add(new Mensaje(200 + k, "¡Meta cumplida!", "Completaste \"" + n + "\". Felicidades por tu constancia.", "Completaste una de tus metas. ¡Felicidades!")); } }
             else if (p >= 90) { if (metas.add(i + ":90")) r.add(new Mensaje(200 + k, "Ya casi llegas", "\"" + n + "\" va al " + p + "%. Falta muy poco.", "Una de tus metas está por completarse.")); }
         }
-        if (quiere(a, "cetes")) {
-            JSONObject L = d.optJSONObject("cetes"); double s = 0; int n = 0;
-            if (L != null) for (Iterator<String> i = L.keys(); i.hasNext();) {
-                JSONObject c = L.optJSONObject(i.next()); LocalDate v = c == null ? null : fecha(c.optString("v"));
-                if (v != null && c.optString("est").isEmpty() && v.isAfter(visto) && !v.isAfter(dia)) { s += c.optDouble("amt", 0); n++; }
-            }
-            if (n > 0) r.add(new Mensaje(6, n == 1 ? "Vence tu compra de CETES" : "Vencen " + n + " compras de CETES", "Son " + pesos(s) + ". Revisa Cetesdirecto y anota si se reinvirtió o lo sacaste.", "Tienes CETES que vencen. Abre la app para anotar qué pasó."));
+        if (quiere(a, "cargo") && dia.equals(hoy)) {
+            double q = cargo(d, dia.plusDays(1));
+            if (q > 0) r.add(new Mensaje(7, "Mañana es tu compra de CETES", "Son " + pesos(q) + ". Revisa que el dinero esté en tu banco.", "Mañana tienes una compra. Revisa que el dinero esté en tu banco."));
         }
+        JSONObject L = d.optJSONObject("cetes"); double met = 0, gan = 0, rec = 0, pronto = 0; int n = 0, n7 = 0; LocalDate f7 = null; boolean todos = true;
+        if (L != null) for (Iterator<String> i = L.keys(); i.hasNext();) {
+            String id = i.next(); JSONObject c = L.optJSONObject(id), v = venta(nota, id); LocalDate f = c == null ? null : fecha(c.optString("v")), de = c == null ? null : fecha(c.optString("d"));
+            if (f == null || !c.optString("est").isEmpty()) continue;
+            if (f.isAfter(visto) && !f.isAfter(dia)) { n++; if (v == null) { todos = false; met += c.optDouble("amt", 0); } else { met += v.optDouble("m"); gan += v.optDouble("g"); rec += v.optDouble("r"); } }
+            // Una semana antes alcanza de sobra para cambiar la reinversión en Cetesdirecto, que pide varios días hábiles.
+            LocalDate s7 = f.minusDays(7);
+            if (s7.isAfter(visto) && !s7.isAfter(dia) && f.isAfter(dia) && (de == null || !s7.isBefore(de))) { n7++; pronto += v == null ? c.optDouble("amt", 0) : v.optDouble("r"); if (f7 == null || f.isBefore(f7)) f7 = f; }
+        }
+        if (n > 0 && quiere(a, "cetes")) r.add(new Mensaje(6, n == 1 ? "Venció tu compra de CETES" : "Vencieron " + n + " compras de CETES", todos ? "Se invirtieron " + pesos(met) + ", ganaste cerca de " + pesos(gan) + " y recibes " + pesos(rec) + ". ¿Reinvertir o retirar?" : "Son " + pesos(met) + ". ¿Reinvertir o retirar? Anótalo en la app.", "Tienes CETES que vencieron. Abre la app para decidir."));
+        if (n7 > 0 && quiere(a, "decide")) r.add(new Mensaje(8, "Pronto vencen tus CETES", "El " + f7.getDayOfMonth() + " de " + MES[f7.getMonthValue() - 1] + " recibes cerca de " + pesos(pronto) + ". Si lo quieres retirar, revisa con tiempo que la reinversión esté apagada en Cetesdirecto.", "Pronto vence una compra. Abre la app para decidir con tiempo."));
         JSONArray B = nota == null ? null : nota.optJSONArray("pres");
         if (B != null && quiere(a, "presupuesto")) for (int k = 0; k < B.length(); k++) {
             JSONObject b = B.optJSONObject(k); if (b == null || !b.optString("mes").equals(YearMonth.from(dia).toString())) continue;
@@ -116,10 +145,12 @@ final class Calculo {
         return r;
     }
 
-    /** Aviso de la noche: solo si hoy tocaba y no hay nada anotado. */
+    /** Avisos de la noche: si hoy tocaba compra automática o ahorro y no hay nada anotado. */
     static List<Mensaje> noche(JSONObject d, JSONObject a, LocalDate dia, LocalDate hoy) {
         List<Mensaje> r = new ArrayList<>(); JSONObject libres = d.optJSONObject("dias"), pots = d.optJSONObject("pots");
-        if (quiere(a, "semanal") && dia.equals(hoy) && dia.getDayOfWeek().getValue() == 7 && pots != null && pots.length() > 0 && (d.optJSONObject("sems") == null || !d.optJSONObject("sems").has(dia.minusDays(6).toString())) && ahorrado(d, LocalDate.MIN, dia, null) > 0) {
+        double q = dia.equals(hoy) && quiere(a, "cargo") ? cargo(d, dia) : 0;
+        if (q > 0) r.add(new Mensaje(7, "¿Ya se hizo tu compra de CETES?", "Hoy tocaban " + pesos(q) + ". Revísalo en tu banco y anótalo en la app.", "Hoy tocaba una compra. Abre la app para anotarla."));
+        if (quiere(a, "semanal") && dia.equals(hoy) && dia.getDayOfWeek().getValue() == 7 && pots != null && pots.length() > 0 && (d.optJSONObject("sems") == null || !d.optJSONObject("sems").has(dia.minusDays(6).toString())) && ahorrado(d, LocalDate.MIN, dia, null) > 0 && tocaEntre(d, dia.minusDays(6), 7) > 0) {
             // Un solo aviso de hábito por noche: el cierre ya invita a anotar lo de hoy.
             r.add(new Mensaje(2, "Cierra tu semana", "Anota lo de hoy y cuéntame cómo te fue. Toma un minuto.", "Cierra tu semana en un minuto."));
             return r;
@@ -135,9 +166,12 @@ final class Calculo {
         if (a != null) for (Iterator<String> i = a.keys(); i.hasNext();) {
             JSONObject o = a.optJSONObject(i.next()); LocalDate f = o == null ? null : fecha(o.optString("d"));
             if (f == null) continue;
-            if ("mes".equals(o.optString("rep")) && f.isBefore(hoy)) {
-                int dd = f.getDayOfMonth(); YearMonth m = YearMonth.from(hoy); f = m.atDay(Math.min(dd, m.lengthOfMonth()));
-                if (f.isAfter(hoy)) { m = m.minusMonths(1); f = m.atDay(Math.min(dd, m.lengthOfMonth())); }
+            String rep = o.optString("rep");
+            if (!rep.isEmpty() && f.isBefore(hoy)) { // la última vez que tocó, sin pasar de hoy
+                int dd = f.getDayOfMonth();
+                if (rep.equals("sem")) f = hoy.minusDays((hoy.toEpochDay() - f.toEpochDay()) % 7);
+                else if (rep.equals("mes")) { YearMonth m = YearMonth.from(hoy); f = m.atDay(Math.min(dd, m.lengthOfMonth())); if (f.isAfter(hoy)) { m = m.minusMonths(1); f = m.atDay(Math.min(dd, m.lengthOfMonth())); } }
+                else if (rep.equals("año")) { YearMonth m = YearMonth.of(hoy.getYear(), f.getMonthValue()); f = m.atDay(Math.min(dd, m.lengthOfMonth())); if (f.isAfter(hoy)) { m = m.minusYears(1); f = m.atDay(Math.min(dd, m.lengthOfMonth())); } }
             }
             if (f.isAfter(visto) && !f.isAfter(hoy)) r.add(o.optString("txt"));
         }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Mis ahorros</title>
-<meta name="claude:search" content="App personal para crear el hábito de ahorrar, en pesos mexicanos. Plan diario, registro de cada día, metas con foto, racha, niveles, insignias, retos y calendario. Incluye presupuesto, deudas, simulador de cuentas, registro de CETES, lecciones, inversión de práctica con dinero ficticio y asesores de IA. Verde y blanco, con una planta que crece. También: alcancía digital, savings tracker, habit tracker, metas de ahorro.">
+<meta name="claude:search" content="App personal para crear el hábito de ahorrar, en pesos mexicanos. Plan hecho por cada persona, calendario con compras y vencimientos de CETES, metas con foto, racha, niveles, insignias, retos y calendario. Incluye presupuesto, deudas, simulador de cuentas, registro de CETES, lecciones, inversión de práctica con dinero ficticio y asesores de IA. Verde y blanco, con una planta que crece. También: alcancía digital, savings tracker, habit tracker, metas de ahorro.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!--CSP-->
 <link rel="stylesheet" href="estilo.css">
@@ -17,14 +17,15 @@
 <section class="band" id="top"><div class="in">
 <div class="hero"><div><p id="hola"></p><div class="num" id="total">$0.00</div><p class="sub">ahorrado en total</p><div class="trio" id="trio"></div></div><a id="mata" href="#logros"></a></div>
 <p id="status" role="status" style="margin-top:12px">Cargando tus datos…</p>
+<div id="avisos"></div><div class="card" id="fabrica" hidden></div>
 <div class="card" id="hoy" hidden></div>
 <div class="card" id="cierre" hidden></div>
-<form class="card" id="empieza" hidden style="margin-top:18px"><h2>Empecemos con tu plan</h2><p style="margin:8px 0 16px">Escribe cuánto quieres apartar cada día. Lo puedes cambiar cuando quieras.</p>
-<label for="e_n">¿Cómo te llamas? (opcional)<input id="e_n" maxlength="30" autocomplete="off"></label><div id="e_plan" style="margin-top:14px"></div>
-<p style="margin:16px 0 0">Tu ahorro se reparte en tres metas: <b>Fondo de emergencia</b> (la mitad), <b>Compras personales</b> y <b>Viajes y experiencias</b>. Después les pones foto, cantidad y fecha.</p>
-<div class="row" style="margin-top:16px"><button class="go">Empezar</button><button type="button" data-a="new">Crear mis propias metas</button></div></form>
+<form class="card" id="empieza" hidden style="margin-top:18px"><h2>Hazla a tu manera</h2><p style="margin:8px 0 16px">Aquí no hay nada puesto. Tú creas tus metas y tú decides cuánto apartar y cada cuándo.</p>
+<label for="e_n">¿Cómo te llamas? (opcional)<input id="e_n" maxlength="30" autocomplete="off"></label><p id="e_st" style="margin-top:14px;font-weight:600"></p>
+<div class="row" style="margin-top:14px"><button class="go">Crear mi primera meta</button><button type="button" data-a="plan" id="e_b">Hacer mi plan</button><button type="button" class="mini" data-a="restaurar" id="e_r">Restaurar un respaldo</button></div></form>
 </div></section>
 <section class="band" id="low" hidden><div class="in"><div class="half"><div class="next" id="next"></div><div id="prox"></div></div>
+<div class="gap" id="fechas"></div>
 <div class="gap"><h2>Cómo crece tu dinero</h2><p id="hnote"></p><svg class="graf" id="hist" role="img" aria-label="Historial de tu ahorro"></svg></div></div></section>
 </div>
 
@@ -32,48 +33,57 @@
 <div class="gap" id="colchon"></div>
 <div class="half gap"><div><h2>Cómo se reparte tu ahorro</h2><div id="reparto"></div></div><div id="fines"></div></div></div></section>
 
+<section class="band" data-v="calendario" hidden><div class="in"><h2 class="t">Tu calendario</h2><div id="acal"></div>
+<div class="cols cal2"><div><div class="row" style="justify-content:space-between"><h2 id="mcal" style="margin:0"></h2><span class="row" style="gap:0"><button class="mini" data-a="mesc" data-n="-1">Anterior</button><button class="mini" data-a="mesc" data-n="0">Hoy</button><button class="mini" data-a="mesc" data-n="1">Siguiente</button></span></div>
+<div id="gcal"></div><div id="lcal"></div></div><div id="dcal" aria-live="polite"></div></div>
+<div class="half gap"><div><h2>Este mes en números</h2><div class="big" id="scal" style="margin-top:0"></div></div><div><h2>Lo que sigue</h2><div id="pcal"></div><div class="row" style="margin-top:14px"><button data-a="cargo">Mi compra automática</button><button data-a="rem">Nuevo recordatorio</button></div></div></div>
+</div></section>
+
 <section class="band" data-v="dinero" hidden><div class="in"><h2 class="t">Tu dinero</h2><div class="big" id="bbig"></div>
 <div class="half gap"><div><h2 id="mesn">Este mes</h2><div id="mes"></div><div class="row" style="margin-top:14px"><button class="go" data-a="flujo" data-k="out">Anotar gasto</button><button data-a="flujo" data-k="in">Anotar ingreso</button></div></div>
 <div><h2>Tu presupuesto</h2><div id="pres"></div></div></div>
 <div class="half gap"><div><h2>Lo que debes</h2><div id="debts"></div><p style="margin-top:14px"><button data-a="debt">Agregar deuda</button></p></div><div><h2>¿Le ganas a la inflación?</h2><div id="infl"></div></div></div>
 <div class="gap"><h2>Historial</h2><div class="tools"><label for="fq">Buscar<input id="fq" type="search"></label><label for="fp">Ver<select id="fp"></select></label><div class="row"><button data-a="csv">Exportar a Excel</button><button data-a="copy">Copiar</button></div></div><div id="list"></div></div></div></section>
 
-<section class="band" data-v="simular" hidden><div class="in"><nav class="seg" data-g="invertir" aria-label="Partes de esta sección"></nav><h2 class="t">Mira a dónde llegas</h2>
+<section class="band" data-v="simular" hidden><div class="in"><nav class="seg" data-g="cetes" aria-label="Partes de esta sección"></nav><h2 class="t">Mira a dónde llegas</h2>
 <p id="spl" style="margin-top:12px"></p><div class="big" id="splan"></div>
 <div class="gap"><h2>¿Y si lo guardo en…?</h2><div class="tools"><label for="si">Ya tengo<input id="si" type="number" min="0" step="any" inputmode="decimal" value="0"></label><label for="ss">Aporto por semana<input id="ss" type="number" min="0" step="any" inputmode="decimal"></label><label for="sm">Tiempo<select id="sm"><option value="6">6 meses</option><option value="12">1 año</option><option value="24" selected>2 años</option><option value="60">5 años</option></select></label></div>
 <label class="chk" for="sx"><input type="checkbox" id="sx" checked><span>Restar la retención de ISR (<span id="sxt"></span> anual)</span></label><div id="plats"></div>
 <p class="note" style="margin:14px 0">Son simulaciones con interés compuesto, no ganancias garantizadas. Las tasas cambian y tienen condiciones: confírmalas en la app de cada empresa y revisa si tu dinero está protegido.</p><div class="row"><button data-a="tasas" id="btasas" hidden>Buscar tasas de hoy</button></div></div>
 <div class="gap"><h2>¿Cuánto tardo en comprarlo?</h2><div class="tools"><label for="cq">Qué quiero<input id="cq" maxlength="60" placeholder="Un teléfono"></label><label for="cc">Cuánto cuesta<input id="cc" type="number" min="0" step="any" inputmode="decimal"></label><label for="cs">Aparto por semana<input id="cs" type="number" min="0" step="any" inputmode="decimal"></label></div><div id="tarda"></div></div>
 <div class="gap"><h2>Con tus metas y sus tasas</h2><div class="cols"><div>
-<label for="pw">Ahorro semanal: <b id="pwv"></b></label><input type="range" id="pw" min="0" max="3000" step="10" value="630">
+<label for="pw">Ahorro semanal: <b id="pwv"></b></label><input type="range" id="pw" min="0" max="3000" step="10" value="0">
 <label for="py">Plazo: <b id="pyv"></b></label><input type="range" id="py" min="1" max="20" value="2">
 <label for="ps" id="psl">Si los fondos o la bolsa…<select id="ps"><option value="base">Rinden lo que anotaste</option><option value="flat">No ganan nada</option><option value="down">Caen 15% cada año</option></select></label>
 <p class="note" id="pnote" style="margin-top:12px"></p></div><div><div class="big" id="pbig" style="margin-top:0"></div><svg class="graf" id="chart" role="img" aria-label="Proyección de ahorro"></svg></div></div></div></div></section>
 
-<section class="band" data-v="aprender" hidden><div class="in"><nav class="seg" data-g="aprender" aria-label="Partes de esta sección"></nav><h2 class="t">Aprende de dinero</h2><p id="avance" style="margin-top:10px"></p><div id="repaso"></div><div id="leccs" style="margin-top:14px"></div>
+<section class="band" data-v="aprender" hidden><div class="in"><nav class="seg" data-g="asesor" aria-label="Partes de esta sección"></nav><h2 class="t">Aprende de dinero</h2><p id="avance" style="margin-top:10px"></p><div id="repaso"></div><div id="leccs" style="margin-top:14px"></div>
 <p class="note" style="margin-top:18px">Las lecciones son educativas. No son una recomendación para comprar o vender algo.</p></div></section>
 
-<section class="band" data-v="invertir" hidden><div class="in"><nav class="seg" data-g="invertir" aria-label="Partes de esta sección"></nav><h2 class="t">Antes de arriesgar tu dinero</h2><div class="half" style="margin-top:18px"><div id="sema"></div><div id="tope"></div></div>
+<section class="band" data-v="invertir" hidden><div class="in"><nav class="seg" data-g="cetes" aria-label="Partes de esta sección"></nav><h2 class="t">Antes de arriesgar tu dinero</h2><div class="half" style="margin-top:18px"><div id="sema"></div><div id="tope"></div></div>
 <div class="gap"><h2>De menos a más riesgo</h2><div id="pasos"></div></div></div></section>
 
-<section class="band" data-v="cetes" hidden><div class="in"><nav class="seg" data-g="invertir" aria-label="Partes de esta sección"></nav><h2 class="t">Tus CETES</h2><div class="big" id="cbig"></div><div class="row" style="margin-top:18px"><button class="go" data-a="cete">Anotar una compra</button><button data-a="otracete" id="otracete">Repetir la última</button></div><div id="clista" style="margin-top:14px"></div><div id="cplazo" class="gap"></div>
-<p class="note" style="margin-top:22px;max-width:75ch">Aquí solo llevas la cuenta de tus compras: no se suman al dinero de tus metas. La ganancia se calcula con títulos completos de $10 y año de 360 días; la retención de ISR es estimada. Anota la fecha de vencimiento que te da Cetesdirecto, porque un plazo de "3 meses" o "1 año" puede durar unos días menos.</p></div></section>
+<section class="band" data-v="cetes" hidden><div class="in"><nav class="seg" data-g="cetes" aria-label="Partes de esta sección"></nav><h2 class="t">Tus CETES</h2><div class="big" id="cbig"></div><div class="row" style="margin-top:18px"><button class="go" data-a="cete">Anotar una compra</button><button data-a="otracete" id="otracete">Repetir la última</button><button data-a="bon">Anotar mi BONDDIA</button></div><p class="note" id="cmes" style="margin-top:12px;max-width:75ch"></p><div id="cavisos" style="margin-top:10px"></div><div id="clista" style="margin-top:14px"></div>
+<div class="half gap"><div id="cauto"></div><div id="clibre"></div></div>
+<div class="gap"><h2>¿Y si reinvierto una y otra vez?</h2><div class="tools"><label for="ni">Meto hoy<input id="ni" type="number" min="0" step="any" inputmode="decimal"></label><label for="ns">Meto cada semana<input id="ns" type="number" min="0" step="any" inputmode="decimal"></label><label for="np">Plazo<select id="np"><option value="28">1 mes</option><option value="91" selected>3 meses</option><option value="182">6 meses</option><option value="364">1 año</option></select></label><label for="nr">Tasa anual (%)<input id="nr" type="number" min="0" max="50" step="any" inputmode="decimal"></label><label for="nt">Durante<select id="nt"><option value="26">6 meses</option><option value="52" selected>1 año</option><option value="104">2 años</option><option value="260">5 años</option></select></label></div><div id="nres" role="status" style="margin-top:14px"></div></div>
+<div class="half gap"><div><h2>Guías cortas</h2><div id="cguias"></div></div><div id="cplazo"></div></div>
+<p class="note" style="margin-top:22px;max-width:75ch">Aquí solo llevas la cuenta de tus compras. Se suman al ahorro de tus metas únicamente si marcas esa opción al anotarlas. La ganancia se calcula con títulos completos de $10 y año de 360 días; la retención de ISR es estimada. Anota la fecha de vencimiento que te da Cetesdirecto, porque un plazo de "3 meses" o "1 año" puede durar unos días menos.</p></div></section>
 
-<section class="band" data-v="practica" hidden><div class="in"><nav class="seg" data-g="invertir" aria-label="Partes de esta sección"></nav><h2 class="t">Practica antes de arriesgar</h2><div class="row" style="margin-top:16px" id="modo"></div><p id="modot" style="margin-top:12px;max-width:68ch"></p><div class="big" id="obig"></div><div id="opausa"></div><div class="row" style="margin-top:18px"><button class="go" data-a="op">Anotar una compra</button><button data-a="reglas">Mis reglas</button></div>
+<section class="band" data-v="practica" hidden><div class="in"><nav class="seg" data-g="cetes" aria-label="Partes de esta sección"></nav><h2 class="t">Practica antes de arriesgar</h2><div class="row" style="margin-top:16px" id="modo"></div><p id="modot" style="margin-top:12px;max-width:68ch"></p><div class="big" id="obig"></div><div id="opausa"></div><div class="row" style="margin-top:18px"><button class="go" data-a="op">Anotar una compra</button><button data-a="reglas">Mis reglas</button></div>
 <div class="half gap"><div><h2>Lo que tienes abierto</h2><div id="oab"></div></div><div><h2>Tus resultados</h2><div id="oest"></div></div></div><div class="gap"><h2>Operaciones cerradas</h2><div id="oce"></div></div></div></section>
 
-<section class="band" data-v="riesgo" hidden><div class="in"><nav class="seg" data-g="invertir" aria-label="Partes de esta sección"></nav><h2 class="t">¿Cuánto puedo perder?</h2>
+<section class="band" data-v="riesgo" hidden><div class="in"><nav class="seg" data-g="cetes" aria-label="Partes de esta sección"></nav><h2 class="t">¿Cuánto puedo perder?</h2>
 <div class="half" style="margin-top:20px"><div><h2>Si todo sale mal</h2><label for="rd">Si pongo esta cantidad<input id="rd" type="number" min="0" step="any" inputmode="decimal" value="1000"></label><div id="dolor" style="margin-top:10px"></div></div>
-<div><h2>¿Es una estafa?</h2><p style="margin-bottom:8px">Marca lo que te esté pasando antes de mandar dinero.</p><div id="esta"></div><div id="estar" role="status" style="margin-top:12px"></div></div></div>
+<div><h2>¿Es una estafa?</h2><p style="margin-bottom:8px">Marca lo que te esté pasando antes de mandar dinero.</p><div id="falso"></div><div id="esta"></div><div id="estar" role="status" style="margin-top:12px"></div></div></div>
 <div class="half gap"><div><h2>¿Cuánto comprar sin arriesgar de más?</h2><p style="margin-bottom:12px">Para que un error te cueste poco. Es para practicar: no te dice qué comprar.</p><div class="two"><label for="rc">Dinero de riesgo<input id="rc" type="number" min="0" step="any" inputmode="decimal" ></label><label for="rr">Acepto perder (%)<input id="rr" type="number" min="0" max="5" step="any" inputmode="decimal" value="1"></label></div><div class="two"><label for="re">Precio de compra<input id="re" type="number" min="0" step="any" inputmode="decimal"></label><label for="rs">Vendo si baja a<input id="rs" type="number" min="0" step="any" inputmode="decimal"></label></div><div id="tam" role="status" style="margin-top:12px"></div></div>
 <div><h2>¿Cuánto debe subir para no perder?</h2><p style="margin-bottom:12px">Comprar y vender cuesta, aunque el precio no se mueva.</p><div class="two"><label for="xc">Comisión al comprar (%)<input id="xc" type="number" min="0" max="50" step="any" inputmode="decimal" value="0.29"></label><label for="xv">Comisión al vender (%)<input id="xv" type="number" min="0" max="50" step="any" inputmode="decimal" value="0.29"></label></div><label for="xs">Diferencia entre precio de compra y de venta (%)<input id="xs" type="number" min="0" max="50" step="any" inputmode="decimal" value="0"></label><div id="emp" role="status" style="margin-top:12px"></div></div></div></div></section>
 
-<section class="band" data-v="logros" hidden><div class="in"><nav class="seg" data-g="aprender" aria-label="Partes de esta sección"></nav><div class="niv" id="niv"></div>
+<section class="band" data-v="logros" hidden><div class="in"><nav class="seg" data-g="asesor" aria-label="Partes de esta sección"></nav><div class="niv" id="niv"></div>
 <div class="half gap"><div><div class="row" style="justify-content:space-between"><h2 id="caln" style="margin:0"></h2><span class="row" style="gap:0"><button class="mini" data-a="cal" data-n="-1">Anterior</button><button class="mini" data-a="cal" data-n="1">Siguiente</button></span></div><div class="cal" id="cal"></div><p class="note" style="margin-top:10px">Toca un día para anotar un ahorro o marcarlo como descanso.</p></div>
 <div><h2>Retos</h2><div id="retos"></div><h2 class="gap">Tu constancia</h2><div class="big" id="cons" style="margin-top:0"></div></div></div>
 <div class="gap"><h2>Insignias</h2><div class="ins" id="ins"></div></div></div></section>
 
-<section class="band" data-v="asesor" hidden><div class="in"><h2 class="t">Tu entrenador financiero</h2>
+<section class="band" data-v="asesor" hidden><div class="in"><nav class="seg" data-g="asesor" aria-label="Partes de esta sección"></nav><h2 class="t">Tu entrenador financiero</h2>
 <p style="margin-top:10px;max-width:68ch">Conoce tus metas, ingresos y registros. Puede proponerte cambios, pero nada se aplica hasta que tú lo confirmas. Es inteligencia artificial, no una persona ni un asesor certificado, y se puede equivocar.</p>
 <div id="nokey" class="tm" hidden></div>
 <div class="card" style="margin:16px 0"><div class="row" style="justify-content:space-between"><span>Hablas con<b id="ag1" style="display:block;font:600 20px Outfit,sans-serif"></b><small class="note" id="ag2"></small></span></div><details id="agd"><summary>Cambiar de especialista</summary><div id="agents"></div></details></div><div id="log" aria-live="polite"></div><div class="row" id="hints"></div>
@@ -83,7 +93,7 @@
 <div class="gap"><h2>Pon a trabajar a todo el equipo</h2><p style="max-width:68ch">Hay dos equipos de cuatro especialistas. Cada uno revisa tus números y un coordinador arma el plan.</p><div class="row" style="margin-top:14px" id="teamgo"><button class="hot" data-a="equipo" data-k="ahorro">Revisar mis ahorros</button><button data-a="equipo" data-k="inv">¿Estoy listo para invertir?</button></div><p class="note" id="teamnote" style="margin-top:8px"></p><div id="team" aria-live="polite"></div></div></div></section>
 
 <section class="band" data-v="ajustes" hidden><div class="in"><h2 class="t">Ajustes</h2>
-<div class="half" style="margin-top:20px"><div><h2>Tu plan de cada día</h2><div id="planv"></div><p style="margin-top:14px"><button class="go" data-a="plan">Cambiar mi plan</button></p></div>
+<div class="half" style="margin-top:20px"><div><h2>Tu plan</h2><div id="planv"></div><div class="row" style="margin-top:14px"><button class="go" data-a="plan" id="b_plan">Hacer mi plan</button><button class="mini" data-a="quitaplan" id="b_qp" hidden>Quitar mi plan</button></div><label class="chk" for="csg" style="margin-top:16px!important"><input type="checkbox" id="csg"><span>Sugerencias de mi entrenador en Inicio<small class="note" style="display:block;font-weight:400">Nunca cambia tu plan ni tus metas.</small></span></label></div>
 <form id="cfg"><h2>Sobre ti</h2><label for="cn">Tu nombre<input id="cn" maxlength="30" autocomplete="off"></label><div class="two" style="margin-top:14px"><label for="cg0">Ganas al mes<input id="cg0" type="number" min="0" step="any" inputmode="decimal"></label><label for="cg">Gastas al mes<input id="cg" type="number" min="0" step="any" inputmode="decimal"></label></div>
 <label for="cp">Lo que tu entrenador debe saber<textarea id="cp" rows="3" maxlength="1500" placeholder="Edad, para qué ahorras, cuándo lo necesitas, cuánto riesgo aceptas"></textarea></label>
 <div class="two"><label for="ci">ISR en CETES (% anual)<input id="ci" type="number" min="0" max="5" step="any" inputmode="decimal"></label><label for="cf">Inflación (% anual)<input id="cf" type="number" min="0" max="50" step="any" inputmode="decimal"></label></div><div class="row" style="margin-top:16px"><button class="go">Guardar</button></div></form></div>
