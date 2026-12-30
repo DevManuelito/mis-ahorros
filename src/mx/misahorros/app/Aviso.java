@@ -62,7 +62,8 @@ public final class Aviso extends BroadcastReceiver {
     static synchronized void revisar(Context c, LocalDateTime ahora) throws Exception {
         SharedPreferences s = Datos.ajustes(c);
         JSONObject a = ajustes(c);
-        if (!a.optBoolean("on")) return;
+        // Sin permiso no se marca nada como visto: se avisa cuando la persona lo active.
+        if (!a.optBoolean("on") || !c.getSystemService(NotificationManager.class).areNotificationsEnabled()) return;
         LocalDate hoy = ahora.toLocalDate(), d1 = Calculo.debido(ahora, a.optInt("h1", 9)), d2 = Calculo.debido(ahora, a.optInt("h2", 20)), v1 = visto(s, "visto", d1, hoy), v2 = visto(s, "visto2", d2, hoy);
         if (!v1.isBefore(d1) && !v2.isBefore(d2)) return;
         String json = Datos.leer(c);
@@ -77,10 +78,10 @@ public final class Aviso extends BroadcastReceiver {
         for (Calculo.Mensaje m : new ArrayList<>(L)) if (m.id == 2) for (Calculo.Mensaje o : new ArrayList<>(L)) if (o.id == 1) L.remove(o);
         // Los avisos de presupuesto de otros meses ya no hacen falta.
         for (String m : new ArrayList<>(metas)) if (m.startsWith("pres:") && !m.startsWith("pres:" + java.time.YearMonth.from(hoy)) && !m.startsWith("pres:" + java.time.YearMonth.from(d1))) metas.remove(m);
-        s.edit().putString("visto", d1.isAfter(v1) ? d1.toString() : v1.toString()).putString("visto2", d2.isAfter(v2) ? d2.toString() : v2.toString()).putStringSet("metas", metas).commit();
         // Con el bloqueo activo, ni cantidades ni textos aparecen en la pantalla del teléfono.
         boolean reservado = s.getBoolean("bloqueo", false);
-        for (Calculo.Mensaje m : L) notificar(c, m.id, m.titulo, reservado ? m.reservado : m.texto);
+        for (Calculo.Mensaje m : L) notificar(c, m.id, reservado ? "Mis ahorros" : m.titulo, reservado ? m.reservado : m.texto);
+        s.edit().putString("visto", d1.isAfter(v1) ? d1.toString() : v1.toString()).putString("visto2", d2.isAfter(v2) ? d2.toString() : v2.toString()).putStringSet("metas", metas).commit();
     }
 
     static void notificar(Context c, int id, String titulo, String texto) {

@@ -2,7 +2,7 @@
 
 App de Android para ahorrar en pesos mexicanos. Funciona sin internet y guarda los datos solo en el teléfono.
 
-**Versión 4.0** · Android 8 o más nuevo · [Descargar el APK](mis-ahorros-v4.apk)
+**Versión 4.1** · Android 8 o más nuevo · [Descargar el APK](mis-ahorros-v4.1.apk)
 
 ## Qué hace
 
@@ -19,9 +19,9 @@ No se conecta a bancos ni mueve dinero. No es asesoría financiera certificada.
 
 ## Instalar
 
-1. Abre `mis-ahorros-v4.apk` en el teléfono y toca **Descargar**.
+1. Abre `mis-ahorros-v4.1.apk` en el teléfono y toca **Descargar**.
 2. Ábrelo y acepta instalar apps de esta fuente.
-3. Si ya tenías la versión 2 o 3, instálala encima. No la desinstales, porque se borran los datos.
+3. Si ya tenías una versión anterior, instálala encima. No la desinstales, porque se borran los datos.
 
 ## Activar la IA
 
