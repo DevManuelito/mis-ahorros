@@ -1,1 +1,49 @@
-# mis-ahorros
+# Mis ahorros
+
+App de Android para ahorrar en pesos mexicanos. Funciona sin internet y guarda los datos solo en el teléfono.
+
+**Versión 3.0** · Android 8 o más nuevo · [Descargar el APK](mis-ahorros-v3.apk)
+
+## Qué hace
+
+- **Metas y plan diario:** apartados con foto, cantidad y fecha, y cuánto toca guardar cada día.
+- **Dinero:** ingresos, gastos, deudas, presupuesto y fondo de emergencia.
+- **CETES y simulador:** rendimiento con ISR, vencimientos y comparación entre opciones.
+- **Agentes con IA:** 12 especialistas que proponen; tú decides. También leen fotos.
+- **Aprender y practicar:** 12 lecciones y práctica con dinero ficticio.
+- **Avisos y seguridad:** recordatorios, huella o PIN, y respaldo en archivo.
+
+No se conecta a bancos ni mueve dinero. No es asesoría financiera certificada.
+
+## Instalar
+
+1. Abre `mis-ahorros-v3.apk` en el teléfono y toca **Descargar**.
+2. Ábrelo y acepta instalar apps de esta fuente.
+3. Si ya tenías la versión 2, instálala encima. No la desinstales, porque se borran los datos.
+
+## Activar la IA
+
+La IA usa Gemini y necesita internet. Crea una clave en <https://aistudio.google.com/apikey> y pégala en **Ajustes**, dentro de la app. Se guarda solo en el teléfono y no va en el respaldo. No la escribas en este repositorio.
+
+Lo que escribes a los agentes, las fotos que les mandas y los datos que necesitan para contestar se envían a Google.
+
+## Carpetas
+
+| Carpeta | Qué tiene |
+|---|---|
+| `web/` | Pantallas, cálculos y agentes |
+| `src/` | Parte de Android: avisos, huella, cámara y conexión con Gemini |
+| `res/` | Icono, colores y textos |
+| `pruebas/` | Pruebas de cálculos, Android y pantallas |
+| `herramientas/` | Licencias de las letras Inter y Outfit |
+
+## Construir y probar
+
+Se usa Ubuntu con `aapt`, `dalvik-exchange`, `zipalign`, `apksigner`, Java y Node con Playwright. `ANDROID_JAR` apunta al `android-all.jar` de Robolectric (Android 14).
+
+```bash
+./probar.sh      # todas las pruebas
+./construir.sh   # crea mis-ahorros.apk
+```
+
+La carpeta `firma/` no está aquí a propósito. Sin la original, `construir.sh` se detiene. Con `NUEVA_FIRMA=1` crea otra, pero esa app no puede actualizar a la ya instalada.

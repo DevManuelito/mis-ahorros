@@ -1,0 +1,16 @@
+# Firma de la app: nunca se sube. Quien la tenga puede hacer actualizaciones falsas.
+firma/
+*.jks
+*.keystore
+clave.txt
+
+# Se generan con construir.sh
+assets/
+pagina/
+salida/
+mis-ahorros.apk
+*.idsig
+
+# Copias viejas. El ZIP del proyecto lleva la firma adentro.
+*.zip
+mis-ahorros-v2.apk
